@@ -51,7 +51,7 @@ export async function POST(request: NextRequest) {
     } while (await shortCodeExists(shortCode));
 
     // Criar dados do link público
-    const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000';
+    const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || `${request.nextUrl.protocol}//${request.nextUrl.host}`;
     const publicLinkData: PublicLinkData = {
       shortCode,
       originalUrl: url,
