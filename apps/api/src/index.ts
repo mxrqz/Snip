@@ -3,6 +3,7 @@ import { createAuth } from "./auth";
 import { analyticsRoutes } from "./analytics";
 import { dashboardRoutes } from "./dashboard";
 import { linkRoutes } from "./links";
+import { redirectCode, redirectRoutes } from "./redirect";
 import { session, type AppEnv } from "./session";
 
 const app = new Hono<AppEnv>();
@@ -14,7 +15,11 @@ const routes = app
   .on(["GET", "POST"], "/api/auth/*", (c) => createAuth(c.env).handler(c.req.raw))
   .route("/api", linkRoutes)
   .route("/api", dashboardRoutes)
-  .route("/api", analyticsRoutes);
+  .route("/api", analyticsRoutes)
+  .route("/api", redirectRoutes);
+
+app.route("/", redirectCode);
+app.all("*", (c) => c.env.ASSETS.fetch(c.req.raw));
 
 export default app;
 export type AppType = typeof routes;

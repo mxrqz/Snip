@@ -6,6 +6,8 @@ export default defineConfig(async () => ({
     cloudflareTest({
       wrangler: { configPath: "./wrangler.jsonc" },
       miniflare: {
+        // apps/web/dist só existe após o build; testes usam um fixture
+        assets: { directory: "./test/fixtures/assets" },
         // valores falsos, só para teste
         bindings: {
           TEST_MIGRATIONS: await readD1Migrations("./migrations"),

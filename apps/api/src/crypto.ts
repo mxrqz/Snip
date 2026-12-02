@@ -16,8 +16,10 @@ export const hashPassword = async (pw: string) => {
 export const verifyPassword = async (pw: string, stored: string) => {
   const [scheme, iter, salt, hash] = stored.split("$");
   if (scheme !== "pbkdf2" || !iter || !salt || !hash) return false;
+  const n = Number(iter);
+  if (!Number.isInteger(n) || n < 1 || n > 1_000_000) return false;
   const want = unb64(hash);
-  const got = await derive(pw, unb64(salt), Number(iter));
+  const got = await derive(pw, unb64(salt), n);
   if (got.length !== want.length) return false;
   let diff = 0;
   for (let i = 0; i < got.length; i++) diff |= got[i] ^ want[i];

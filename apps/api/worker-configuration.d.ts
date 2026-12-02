@@ -3,6 +3,7 @@
 // Runtime types generated with workerd@1.20261129.1 2026-12-01 nodejs_compat
 interface __BaseEnv_Env {
 	DB: D1Database;
+	ASSETS: Fetcher;
 	BASE_URL: "http://localhost:8787";
 	BETTER_AUTH_SECRET: string;
 	GOOGLE_CLIENT_ID: string;

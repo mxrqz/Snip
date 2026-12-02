@@ -52,7 +52,7 @@ export const dashboardRoutes = new Hono<AppEnv>()
   .get("/dashboard/links", requireUser, async (c) => {
     const page = Number(c.req.query("page") ?? 1);
     const limit = Number(c.req.query("limit") ?? 20);
-    if (!Number.isInteger(page) || !Number.isInteger(limit) || page < 1 || limit < 1 || limit > 100)
+    if (!Number.isInteger(page) || !Number.isInteger(limit) || page < 1 || page > 1_000_000 || limit < 1 || limit > 100)
       return c.json({ success: false, error: "Parâmetros de paginação inválidos" }, 400);
 
     const uid = c.var.user!.id;
