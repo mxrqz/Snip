@@ -15,7 +15,7 @@
       "binding": "DB",
       "database_name": "snip",
       // placeholder: troque pelo id real de `wrangler d1 create snip`
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "efc597a4-0344-4231-bafe-dc34683b0d55",
       "migrations_dir": "migrations"
     }
   ]
