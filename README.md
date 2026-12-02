@@ -12,7 +12,7 @@ Um encurtador de links moderno com analytics avançados, interface elegante e si
 ## 🏗️ Stack
 
 Monorepo Bun com dois apps: `apps/api` (Worker Hono + D1 + Better Auth, e-mail via Resend) e `apps/web` (SPA Vite + React + Tailwind + shadcn/ui).
-O Worker serve a SPA (`apps/web/dist`) como assets estáticos e a API em `/api/*`. Deploy na Cloudflare via GitHub Actions.
+O Worker serve a SPA (`apps/web/dist`) como assets estáticos e a API em `/api/*`. Deploy automático pela integração Git da Cloudflare (Workers Builds), sem CI.
 
 ## 🚀 Desenvolvimento local
 
@@ -51,7 +51,12 @@ Faça na ordem:
    Confira `source.links - skippedLinks == seeded.links` e compare com `COUNT(*)` no D1. Os ids de usuário são UUIDs novos a cada execução e o seed não tem transação: reexecutar dá erro de PK/unique e falha no meio deixa dados parciais, então resete o D1 antes de tentar de novo. Se o `bun run` engolir as flags, use `bun scripts/migrate-firestore.ts --dump-json ...`.
 9. Troque o domínio `snip.vercel.app` em `apps/web` (`index.html` canonical, `public/sitemap.xml`, `public/robots.txt`) e faça novo deploy.
 10. Configure o Custom Domain no Worker (dashboard Cloudflare).
-11. GitHub: crie os secrets `CLOUDFLARE_API_TOKEN` e `CLOUDFLARE_ACCOUNT_ID`. O `deploy.yml` faz migrations + deploy a cada push em `main`: só faça push em `main` depois dos passos 1-10, pois com o `database_id` placeholder o deploy falha.
+11. Integração Git (Workers Builds): no dashboard, Worker `snip` → Settings → Builds → conecte o repositório, branch `main`:
+    - Root directory: `/`
+    - Build command: `bun install --frozen-lockfile && bun --filter web build`
+    - Deploy command: `cd apps/api && bunx wrangler d1 migrations apply snip --remote && bunx wrangler deploy`
+
+    A partir daí cada push em `main` faz build + migrations + deploy. Conecte só depois dos passos 1-10 (com o `database_id` placeholder o deploy falha).
 12. Cutover, nesta ordem:
     1. No momento do seed (passo 8), troque o deploy da Vercel por um redirect 308 catch-all para o novo domínio e **mantenha-o ativo** (isso também congela as escritas no Firestore antes do seed). `vercel.json`:
        ```json
