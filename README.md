@@ -11,7 +11,7 @@ Um encurtador de links moderno com analytics avançados, interface elegante e si
 
 ## 🏗️ Stack
 
-Monorepo Bun com dois apps: `apps/api` (Worker Hono + D1 + Better Auth, e-mail via Resend) e `apps/web` (SPA Vite + React + Tailwind + shadcn/ui).
+Monorepo Bun com dois apps: `apps/api` (Worker Hono + D1 + Better Auth, e-mail via Cloudflare Email Service) e `apps/web` (SPA Vite + React + Tailwind + shadcn/ui).
 O Worker serve a SPA (`apps/web/dist`) como assets estáticos e a API em `/api/*`. Deploy automático pela integração Git da Cloudflare (Workers Builds), sem CI.
 
 ## 🚀 Desenvolvimento local
@@ -24,7 +24,7 @@ bun --filter web build   # uma vez: o wrangler dev exige que apps/web/dist exist
 bun run dev
 ```
 
-`TRUSTED_ORIGINS` (em `wrangler.jsonc`, `http://localhost:5173`) deixa o Vite dev server fazer POST de auth. **Em produção, limpe essa var** (ou deixe só origens confiáveis).
+`.dev.vars` sobrescreve `BASE_URL` para localhost e define `TRUSTED_ORIGINS=http://localhost:5173` (Vite dev server). Em produção valem só os `vars` do `wrangler.jsonc`. O e-mail de reset é simulado localmente (conteúdo no log do wrangler).
 
 ### Testes
 ```bash
@@ -36,10 +36,10 @@ bun run test   # vitest da API
 Faça na ordem:
 
 1. `bunx wrangler d1 create snip` e coloque o `database_id` em `apps/api/wrangler.jsonc`.
-2. Secrets, um por vez (`bunx wrangler secret put <NOME>` em `apps/api`): `BETTER_AUTH_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `RESEND_API_KEY`, `RESEND_AUDIENCE_ID`, `IP_SALT`.
-3. Defina a var `BASE_URL` (URL pública, ex.: `https://<domínio>`) em `apps/api/wrangler.jsonc`.
-4. Google OAuth: adicione o callback `https://<domínio>/api/auth/callback/google`.
-5. Resend: verifique o domínio de envio e troque o `from` placeholder `onboarding@resend.dev` em `apps/api/src/auth.ts`.
+2. Secrets, um por vez (`bunx wrangler secret put <NOME>` em `apps/api`): `BETTER_AUTH_SECRET` e `IP_SALT` (gere com `openssl rand -base64 32`).
+3. `BASE_URL` (`https://snip.mxrqz.com`) e `MAIL_FROM` (`noreply@snip.mxrqz.com`) já estão em `apps/api/wrangler.jsonc`.
+4. Email Service (plano Workers Paid): `bunx wrangler email sending enable <domínio>` (ou pelo dashboard). O `MAIL_FROM` precisa ser desse domínio.
+5. Usuários migrados do Clerk não têm senha no D1: entram por "Esqueci a senha" (o reset cria a credencial).
 6. Migrations remotas: `cd apps/api && bunx wrangler d1 migrations apply snip --remote`.
 7. Deploy: `bun run deploy` (build do web + `wrangler deploy`).
 8. Seed do Firestore/Clerk no D1, **uma única vez, com o D1 vazio**:
@@ -49,7 +49,7 @@ Faça na ordem:
    cd apps/api && bunx wrangler d1 execute snip --remote --file ../../scripts/out/seed.sql   # rode com --local antes
    ```
    Confira `source.links - skippedLinks == seeded.links` e compare com `COUNT(*)` no D1. Os ids de usuário são UUIDs novos a cada execução e o seed não tem transação: reexecutar dá erro de PK/unique e falha no meio deixa dados parciais, então resete o D1 antes de tentar de novo. Se o `bun run` engolir as flags, use `bun scripts/migrate-firestore.ts --dump-json ...`.
-9. Troque o domínio `snip.vercel.app` em `apps/web` (`index.html` canonical, `public/sitemap.xml`, `public/robots.txt`) e faça novo deploy.
+9. (feito) Domínio `snip.mxrqz.com` já está em `apps/web` (`index.html`, `public/sitemap.xml`, `public/robots.txt`).
 10. Configure o Custom Domain no Worker (dashboard Cloudflare).
 11. Integração Git (Workers Builds): no dashboard, Worker `snip` → Settings → Builds → conecte o repositório, branch `main`:
     - Root directory: `/`
@@ -71,7 +71,7 @@ Faça na ordem:
 ### 🚀 Core Features
 - [x] **Encurtamento de URLs** - Sistema otimizado com códigos únicos
 - [x] **Dashboard Completo** - Interface moderna para gerenciamento
-- [x] **Autenticação Segura** - Better Auth (e-mail+senha e Google)
+- [x] **Autenticação Segura** - Better Auth (e-mail+senha)
 - [x] **QR Code Generator** - Geração automática para cada link
 - [x] **Sistema de Busca** - Busca fuzzy com atalhos (Ctrl+Shift+F)
 - [x] **Floating Dock** - Navegação rápida e intuitiva
@@ -213,9 +213,9 @@ Este projeto está sob a licença MIT. Veja o arquivo [LICENSE](LICENSE) para ma
 cd apps/api && bunx wrangler d1 migrations apply snip --local
 ```
 
-**Login com Google falha**
+**E-mail de reset não chega**
 ```bash
-# Confirme o callback https://<domínio>/api/auth/callback/google e o BASE_URL
+cd apps/api && bunx wrangler email sending list   # domínio precisa aparecer; MAIL_FROM tem de ser dele
 ```
 
 ---

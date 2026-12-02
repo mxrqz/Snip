@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://snip.vercel.app</loc>
+    <loc>https://snip.mxrqz.com</loc>
     <changefreq>weekly</changefreq>
     <priority>1</priority>
   </url>
   <url>
-    <loc>https://snip.vercel.app/dashboard</loc>
+    <loc>https://snip.mxrqz.com/dashboard</loc>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://snip.vercel.app/analytics</loc>
+    <loc>https://snip.mxrqz.com/analytics</loc>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>

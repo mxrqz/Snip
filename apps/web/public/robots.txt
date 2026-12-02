@@ -25,7 +25,7 @@ Allow: /*.jpg
 Allow: /*.svg
 
 # Sitemap
-Sitemap: https://snip.vercel.app/sitemap.xml
+Sitemap: https://snip.mxrqz.com/sitemap.xml
 
 # Crawl delay para ser gentil com os servidores
 Crawl-delay: 1

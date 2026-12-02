@@ -1,5 +1,4 @@
 import { betterAuth } from "better-auth";
-import { Resend } from "resend";
 
 export const createAuth = (env: Env) =>
   betterAuth({
@@ -10,22 +9,13 @@ export const createAuth = (env: Env) =>
     emailAndPassword: {
       enabled: true,
       sendResetPassword: async ({ user, url }) => {
-        // ponytail: remetente de teste do Resend, troque pelo domínio verificado
-        await new Resend(env.RESEND_API_KEY).emails.send({
-          from: "Snip <onboarding@resend.dev>",
+        await env.EMAIL.send({
+          from: { email: env.MAIL_FROM, name: "Snip" },
           to: user.email,
           subject: "Redefinir senha",
           html: `<p>Clique para redefinir sua senha: <a href="${url}">${url}</a></p>`,
+          text: `Redefina sua senha: ${url}`,
         });
       },
-    },
-    socialProviders: {
-      google: {
-        clientId: env.GOOGLE_CLIENT_ID,
-        clientSecret: env.GOOGLE_CLIENT_SECRET,
-      },
-    },
-    account: {
-      accountLinking: { enabled: true, trustedProviders: ["google"] },
     },
   });

@@ -12,10 +12,7 @@ export default defineConfig(async () => ({
         bindings: {
           TEST_MIGRATIONS: await readD1Migrations("./migrations"),
           BETTER_AUTH_SECRET: "test-secret-test-secret-test-secret-0",
-          GOOGLE_CLIENT_ID: "test",
-          GOOGLE_CLIENT_SECRET: "test",
-          RESEND_API_KEY: "test",
-          RESEND_AUDIENCE_ID: "test",
+          BASE_URL: "http://localhost:8787",
           IP_SALT: "test",
         },
       },

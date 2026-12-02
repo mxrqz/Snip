@@ -9,12 +9,13 @@
     "not_found_handling": "single-page-application",
     "run_worker_first": true
   },
-  "vars": { "BASE_URL": "http://localhost:8787", "TRUSTED_ORIGINS": "http://localhost:5173" },
+  // produção; em dev o .dev.vars sobrescreve BASE_URL e adiciona TRUSTED_ORIGINS
+  "vars": { "BASE_URL": "https://snip.mxrqz.com", "MAIL_FROM": "noreply@snip.mxrqz.com" },
+  "send_email": [{ "name": "EMAIL" }],
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "snip",
-      // placeholder: troque pelo id real de `wrangler d1 create snip`
       "database_id": "efc597a4-0344-4231-bafe-dc34683b0d55",
       "migrations_dir": "migrations"
     }

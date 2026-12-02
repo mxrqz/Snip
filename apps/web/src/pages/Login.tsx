@@ -95,17 +95,6 @@ export default function Login() {
 
           {!token && (
             <>
-              <Button
-                variant="outline"
-                className="w-full"
-                onClick={async () => {
-                  const { error } = await authClient.signIn.social({ provider: 'google', callbackURL: '/dashboard' });
-                  if (error) toast.error(error.message || 'Não foi possível entrar com Google.');
-                }}
-              >
-                Continuar com Google
-              </Button>
-
               <div className="flex justify-between text-sm text-muted-foreground">
                 <button type="button" className="hover:underline" onClick={() => setMode(mode === 'criar' ? 'entrar' : 'criar')}>
                   {mode === 'criar' ? 'Já tenho conta' : 'Criar conta'}
