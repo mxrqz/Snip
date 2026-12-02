@@ -3,6 +3,7 @@ import { createAuth } from "./auth";
 import { analyticsRoutes } from "./analytics";
 import { dashboardRoutes } from "./dashboard";
 import { linkRoutes } from "./links";
+import { newsletterRoutes } from "./newsletter";
 import { redirectCode, redirectRoutes } from "./redirect";
 import { session, type AppEnv } from "./session";
 
@@ -16,6 +17,7 @@ const routes = app
   .route("/api", linkRoutes)
   .route("/api", dashboardRoutes)
   .route("/api", analyticsRoutes)
+  .route("/api", newsletterRoutes)
   .route("/api", redirectRoutes);
 
 app.route("/", redirectCode);
