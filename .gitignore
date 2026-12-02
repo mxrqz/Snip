@@ -3,7 +3,7 @@
 ANALYTICS_TODO.md
 
 # dependencies
-/node_modules
+node_modules
 /.pnp
 .pnp.*
 .yarn/*
@@ -16,8 +16,8 @@ ANALYTICS_TODO.md
 /coverage
 
 # next.js
-/.next/
-/out/
+.next/
+out/
 
 # production
 /build
@@ -54,3 +54,8 @@ next-env.d.ts
 # clerk configuration (can include secrets)
 /.clerk/
 .superpowers/
+
+# cloudflare
+.wrangler/
+dist/
+.dev.vars
