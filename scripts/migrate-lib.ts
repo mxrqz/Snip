@@ -1,4 +1,5 @@
 import { hashPassword, sha256Hex } from "../apps/api/src/crypto";
+import { normalizeUrl } from "../apps/api/src/links";
 
 // Plain-JSON snapshot of the old Firestore + Clerk data. Timestamps are unix seconds.
 export type Snapshot = {
@@ -39,14 +40,16 @@ export const buildSeedSql = async (snap: Snapshot, opts: { ipSalt: string }) => 
   }
 
   const owner = new Map<string, string | null>(); // code -> winning owner
-  let skippedLinks = 0, duplicateCodes = 0;
+  let skippedLinks = 0, duplicateCodes = 0, invalidUrls = 0;
   // old redirect precedence: publicLinks first, then user links in listing order
   for (const l of [...snap.links.filter((l) => l.userId === null), ...snap.links.filter((l) => l.userId !== null)]) {
     if (l.userId !== null && !idOf.has(l.userId)) { skippedLinks++; continue; } // owner not in Clerk
     if (owner.has(l.code)) { duplicateCodes++; continue; }
+    const url = normalizeUrl(l.url); // trust boundary: seed data could carry javascript: etc.
+    if (!url) { invalidUrls++; continue; }
     owner.set(l.code, l.userId);
     const pw = l.password ? await hashPassword(l.password) : null;
-    out.push(`INSERT INTO links (code,url,user_id,password_hash,expires_at,clicks,last_click_at,created_at) VALUES (${q(l.code)}, ${q(l.url)}, ${q(l.userId && idOf.get(l.userId))}, ${q(pw)}, ${q(l.expiresAt)}, ${q(l.clicks ?? 0)}, ${q(l.lastClickAt)}, ${q(l.createdAt ?? Math.floor(Date.now() / 1000))});`);
+    out.push(`INSERT INTO links (code,url,user_id,password_hash,expires_at,clicks,last_click_at,created_at) VALUES (${q(l.code)}, ${q(url)}, ${q(l.userId && idOf.get(l.userId))}, ${q(pw)}, ${q(l.expiresAt)}, ${q(l.clicks ?? 0)}, ${q(l.lastClickAt)}, ${q(l.createdAt ?? Math.floor(Date.now() / 1000))});`);
   }
 
   let clicks = 0;
@@ -67,6 +70,6 @@ export const buildSeedSql = async (snap: Snapshot, opts: { ipSalt: string }) => 
 
   return {
     sql: out.join("\n") + "\n",
-    counts: { user: idOf.size, links: owner.size, clicks, newsletter: subs.size, skippedLinks, duplicateCodes },
+    counts: { user: idOf.size, links: owner.size, clicks, newsletter: subs.size, skippedLinks, duplicateCodes, invalidUrls },
   };
 };

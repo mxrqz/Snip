@@ -4,6 +4,7 @@ import { SnipLogoCompleta } from "./snip-logos";
 import { Button } from "@/components/ui/button";
 import { Link, useNavigate } from "react-router";
 import { authClient } from "@/lib/auth-client";
+import { toast } from "sonner";
 
 export function Header() {
   const isSignedIn = !!authClient.useSession().data;
@@ -28,7 +29,11 @@ export function Header() {
 
               <Button
                 variant="outline"
-                onClick={() => authClient.signOut().then(() => navigate("/"))}
+                onClick={async () => {
+                  const { error } = await authClient.signOut();
+                  if (error) return toast.error(error.message || "Não foi possível sair.");
+                  navigate("/");
+                }}
               >
                 Sair
               </Button>

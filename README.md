@@ -20,8 +20,11 @@ O Worker serve a SPA (`apps/web/dist`) como assets estáticos e a API em `/api/*
 bun install
 cp apps/api/.dev.vars.example apps/api/.dev.vars   # preencha os valores
 cd apps/api && bunx wrangler d1 migrations apply snip --local && cd ../..
+bun --filter web build   # uma vez: o wrangler dev exige que apps/web/dist exista
 bun run dev
 ```
+
+`TRUSTED_ORIGINS` (em `wrangler.jsonc`, `http://localhost:5173`) deixa o Vite dev server fazer POST de auth. **Em produção, limpe essa var** (ou deixe só origens confiáveis).
 
 ### Testes
 ```bash
@@ -49,7 +52,14 @@ Faça na ordem:
 9. Troque o domínio `snip.vercel.app` em `apps/web` (`index.html` canonical, `public/sitemap.xml`, `public/robots.txt`) e faça novo deploy.
 10. Configure o Custom Domain no Worker (dashboard Cloudflare).
 11. GitHub: crie os secrets `CLOUDFLARE_API_TOKEN` e `CLOUDFLARE_ACCOUNT_ID`. O `deploy.yml` faz migrations + deploy a cada push em `main`: só faça push em `main` depois dos passos 1-10, pois com o `database_id` placeholder o deploy falha.
-12. Desligue a Vercel após uma semana.
+12. Cutover, nesta ordem:
+    1. No momento do seed (passo 8), troque o deploy da Vercel por um redirect 308 catch-all para o novo domínio e **mantenha-o ativo** (isso também congela as escritas no Firestore antes do seed). `vercel.json`:
+       ```json
+       { "redirects": [{ "source": "/:path*", "destination": "https://<domínio>/:path*", "permanent": true }] }
+       ```
+    2. Antes do cutover, rode o smoke test no navegador na URL workers.dev (signup, link com senha, redirect, dashboard, analytics).
+    3. Antes do cutover, crie uma regra de rate limiting na Cloudflare para `/api/verify-password` e `/api/public/encurtar`.
+    4. Após o cutover, defina `workers_dev: false` em `apps/api/wrangler.jsonc` (ou adicione o host workers.dev a `TRUSTED_ORIGINS`): os POSTs de auth só funcionam a partir de `BASE_URL`.
 
 ## ✨ Funcionalidades Atuais
 

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -18,6 +18,11 @@ export default function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
+
+  const authError = params.get('error');
+  useEffect(() => {
+    if (authError) toast.error('Link de redefinição inválido ou expirado');
+  }, [authError]);
 
   if (session && !token) return <Navigate to="/dashboard" replace />;
 
@@ -93,7 +98,10 @@ export default function Login() {
               <Button
                 variant="outline"
                 className="w-full"
-                onClick={() => authClient.signIn.social({ provider: 'google', callbackURL: '/dashboard' })}
+                onClick={async () => {
+                  const { error } = await authClient.signIn.social({ provider: 'google', callbackURL: '/dashboard' });
+                  if (error) toast.error(error.message || 'Não foi possível entrar com Google.');
+                }}
               >
                 Continuar com Google
               </Button>

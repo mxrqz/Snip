@@ -20,6 +20,7 @@ const routes = app
   .route("/api", newsletterRoutes)
   .route("/api", redirectRoutes);
 
+app.all("/api/*", (c) => c.json({ success: false, error: "Not found" }, 404));
 app.route("/", redirectCode);
 app.all("*", (c) => c.env.ASSETS.fetch(c.req.raw));
 

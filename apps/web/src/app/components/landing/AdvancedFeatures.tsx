@@ -2,7 +2,6 @@
 
 import { Button } from "@/components/ui/button";
 import { FileUp, Tag, Lock, MapPin, BellRing } from 'lucide-react';
-import { Link } from "react-router";
 
 export default function AdvancedFeatures() {
     const features = [
@@ -86,12 +85,12 @@ export default function AdvancedFeatures() {
             </div>
 
             {/* Bottom CTA */}
-            <Link to={"#newsletter"}>
+            <a href="#newsletter">
             <Button className="w-fit bg-foreground text-background hover:bg-foreground">
                 <span>Seja notificado quando lançarmos</span>
                 <BellRing />
             </Button>
-            </Link>
+            </a>
         </section>
     );
 }

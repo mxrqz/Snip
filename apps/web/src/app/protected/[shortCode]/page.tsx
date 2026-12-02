@@ -36,7 +36,10 @@ export default function ProtectedLinkPage() {
 
       const data = await response.json();
 
-      if (data.success && data.valid) {
+      if (response.status === 404 || data.success === false) {
+        toast.error('Link não encontrado');
+        setError('Link não encontrado');
+      } else if (data.success && data.valid && /^https?:\/\//i.test(data.url)) {
         toast.success('Senha correta! Redirecionando...');
         // a API devolve o destino; a senha nunca vai para a URL
         setTimeout(() => {
