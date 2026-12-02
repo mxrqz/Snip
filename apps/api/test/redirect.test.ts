@@ -87,3 +87,12 @@ it("dashboard: page enorme é 400", async () => {
   const { cookie } = await signUp("big-a@x.com");
   expect((await fetch("/api/dashboard/links?page=1000001", { headers: { cookie } })).status).toBe(400);
 });
+
+it("verify-password: link expirado não devolve url nem registra clique", async () => {
+  await seed("pwexp", { password_hash: await hashPassword("segredo"), expires_at: 1000 });
+  await seed("exp02", { expires_at: 1000 });
+  for (const [code, pw] of [["pwexp", "segredo"], ["exp02", "x"]]) {
+    expect(await (await verify(code, pw)).json()).toEqual({ success: true, valid: false });
+    expect(await counts(code)).toEqual([0, 0]);
+  }
+});

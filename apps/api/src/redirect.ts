@@ -7,6 +7,14 @@ const RESERVED = ["dashboard", "login", "analytics", "protected", "expired", "ap
 
 // clique + contador na mesma batch: dashboard soma links.clicks, analytics conta clicks
 const recordClick = async (env: Env, req: Request, code: string) => {
+  try {
+    await writeClick(env, req, code);
+  } catch (e) {
+    console.error("click write failed", e);
+  }
+};
+
+const writeClick = async (env: Env, req: Request, code: string) => {
   const i = await clickInfo(req, env.IP_SALT);
   await env.DB.batch([
     env.DB.prepare(
@@ -23,10 +31,11 @@ export const redirectRoutes = new Hono<AppEnv>()
     const { shortCode, password } = await c.req.json<{ shortCode?: unknown; password?: unknown }>().catch(() => ({}) as any);
     if (typeof shortCode !== "string" || typeof password !== "string")
       return c.json({ success: false, error: "Parâmetros inválidos" }, 400);
-    const l = await c.env.DB.prepare("SELECT url, password_hash FROM links WHERE code = ?")
+    const l = await c.env.DB.prepare("SELECT url, password_hash, expires_at FROM links WHERE code = ?")
       .bind(shortCode)
       .first<Link>();
     if (!l) return c.json({ success: false, error: "Link não encontrado" }, 404);
+    if (l.expires_at != null && l.expires_at <= Date.now() / 1000) return c.json({ success: true, valid: false });
     if (l.password_hash && !(await verifyPassword(password, l.password_hash)))
       return c.json({ success: true, valid: false });
     c.executionCtx.waitUntil(recordClick(c.env, c.req.raw, shortCode));
