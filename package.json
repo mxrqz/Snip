@@ -1,4 +1,6 @@
 {
+  "name": "snip",
+  "description": "Encurtador de links com analytics em Cloudflare Workers + D1 + Hono + Better Auth",
   "private": true,
   "workspaces": [
     "apps/*"

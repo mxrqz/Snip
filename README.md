@@ -2,209 +2,99 @@
 
 ![Bun](https://img.shields.io/badge/Bun-000000?style=for-the-badge&logo=bun&logoColor=white)
 ![Cloudflare Workers](https://img.shields.io/badge/Cloudflare_Workers-F38020?style=for-the-badge&logo=cloudflare&logoColor=white)
+![Cloudflare D1](https://img.shields.io/badge/Cloudflare_D1-F38020?style=for-the-badge&logo=cloudflare&logoColor=white)
 ![Hono](https://img.shields.io/badge/Hono-E36002?style=for-the-badge&logo=hono&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-646CFF?style=for-the-badge&logo=vite&logoColor=white)
 ![React](https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)
 ![TypeScript](https://img.shields.io/badge/TypeScript-007ACC?style=for-the-badge&logo=typescript&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white)
 
-Um encurtador de links moderno com analytics avançados, interface elegante e sistema de autenticação robusto.
+Encurtador de links com analytics, links protegidos por senha ou com expiração e QR Code. Roda inteiro num único Cloudflare Worker.
+
+**🌐 [snip.mxrqz.com](https://snip.mxrqz.com)** · 📖 [Case study](CASE_STUDY.md)
 
 ## 🏗️ Stack
 
-Monorepo Bun com dois apps: `apps/api` (Worker Hono + D1 + Better Auth, e-mail via Cloudflare Email Service) e `apps/web` (SPA Vite + React + Tailwind + shadcn/ui).
-O Worker serve a SPA (`apps/web/dist`) como assets estáticos e a API em `/api/*`. Deploy automático pela integração Git da Cloudflare (Workers Builds), sem CI.
+| Camada | Tecnologia |
+|---|---|
+| Runtime / hospedagem | Cloudflare Workers (um Worker serve API, redirect e SPA na mesma origem) |
+| API | Hono |
+| Banco | Cloudflare D1 (SQLite) |
+| Autenticação | Better Auth (e-mail + senha, sessão por cookie) |
+| E-mail | Cloudflare Email Service (reset de senha) |
+| Frontend | Vite + React 19 + React Router 7 |
+| UI | Tailwind CSS 4 + shadcn/ui + Motion |
+| Testes | Vitest + `@cloudflare/vitest-plugin` (workerd + D1 reais) |
+| Monorepo | Bun workspaces |
+| Deploy | Workers Builds (integração Git da Cloudflare), sem CI |
+
+```
+apps/
+  api/   Worker Hono: /api/*, /:code (redirect), assets do SPA
+    src/         rotas (links, dashboard, analytics, redirect, newsletter), auth, sessão
+    migrations/  schema D1 (Better Auth + links, clicks, newsletter)
+    test/        testes de integração no workerd
+  web/   SPA Vite + React (build em apps/web/dist, servido pelo Worker)
+scripts/ seed único Firestore/Clerk → D1 (migração da stack antiga)
+```
+
+Como uma requisição flui:
+- `GET /:code` busca o link no D1 e responde 302 para a URL de destino. O clique (país/cidade via `request.cf`, device, browser, UTM e IP com hash salgado) é gravado em `waitUntil`, sem atrasar o redirect.
+- Link com senha → `/protected/:code`; link expirado → `/expired`.
+- `/api/*` → Hono. `/api/auth/*` → Better Auth.
+- Qualquer outra rota → assets do SPA, com fallback para `index.html`.
+
+## ✨ Funcionalidades
+
+- **Encurtamento** com códigos `nanoid(5)` (público, sem login, ou ligado à sua conta)
+- **Links com senha** (PBKDF2, a senha nunca vai na URL) e **data de expiração**
+- **Dashboard** com paginação, busca fuzzy (Ctrl+Shift+F), Spotlight (Cmd+K), Floating Dock e QR Code com logo
+- **Analytics por link** (`/analytics/:code`): cliques, cliques únicos, horários de pico, países/regiões, dispositivos, browsers, SO, referrers e UTMs, tudo calculado em SQL
+- **Conta**: cadastro, login e "esqueci a senha" por e-mail
+- **Newsletter** na landing (inscritos salvos no D1)
+- Tema dark, responsivo
 
 ## 🚀 Desenvolvimento local
 
 ```bash
 bun install
-cp apps/api/.dev.vars.example apps/api/.dev.vars   # preencha os valores
+cp apps/api/.dev.vars.example apps/api/.dev.vars   # preencha BETTER_AUTH_SECRET e IP_SALT
 cd apps/api && bunx wrangler d1 migrations apply snip --local && cd ../..
 bun --filter web build   # uma vez: o wrangler dev exige que apps/web/dist exista
-bun run dev
+bun run dev              # wrangler dev (8787) + vite (5173, com proxy de /api)
 ```
 
-`.dev.vars` sobrescreve `BASE_URL` para localhost e define `TRUSTED_ORIGINS=http://localhost:5173` (Vite dev server). Em produção valem só os `vars` do `wrangler.jsonc`. O e-mail de reset é simulado localmente (conteúdo no log do wrangler).
+O `.dev.vars` sobrescreve `BASE_URL` para localhost e define `TRUSTED_ORIGINS=http://localhost:5173`. Em produção valem só os `vars` do `wrangler.jsonc`. Localmente o e-mail de reset é simulado, e o conteúdo aparece no log do wrangler.
 
-### Testes
+### Scripts
 ```bash
-bun run test   # vitest da API
-```
-
-## ☁️ Primeiro deploy / cutover
-
-Faça na ordem:
-
-1. `bunx wrangler d1 create snip` e coloque o `database_id` em `apps/api/wrangler.jsonc`.
-2. Secrets, um por vez (`bunx wrangler secret put <NOME>` em `apps/api`): `BETTER_AUTH_SECRET` e `IP_SALT` (gere com `openssl rand -base64 32`).
-3. `BASE_URL` (`https://snip.mxrqz.com`) e `MAIL_FROM` (`noreply@snip.mxrqz.com`) já estão em `apps/api/wrangler.jsonc`.
-4. Email Service (plano Workers Paid): `bunx wrangler email sending enable <domínio>` (ou pelo dashboard). O `MAIL_FROM` precisa ser desse domínio.
-5. Usuários migrados do Clerk não têm senha no D1: entram por "Esqueci a senha" (o reset cria a credencial).
-6. Migrations remotas: `cd apps/api && bunx wrangler d1 migrations apply snip --remote`.
-7. Deploy: `bun run deploy` (build do web + `wrangler deploy`).
-8. Seed do Firestore/Clerk no D1, **uma única vez, com o D1 vazio**:
-   ```bash
-   export FIREBASE_SERVICE_ACCOUNT_KEY=/path/key.json CLERK_SECRET_KEY=sk_live_... IP_SALT=<mesmo valor do secret do Worker>
-   bun run migrate:firestore -- --dump-json /tmp/snap.json   # gera scripts/out/seed.sql e mostra contagens origem vs. seed
-   cd apps/api && bunx wrangler d1 execute snip --remote --file ../../scripts/out/seed.sql   # rode com --local antes
-   ```
-   Confira `source.links - skippedLinks == seeded.links` e compare com `COUNT(*)` no D1. Os ids de usuário são UUIDs novos a cada execução e o seed não tem transação: reexecutar dá erro de PK/unique e falha no meio deixa dados parciais, então resete o D1 antes de tentar de novo. Se o `bun run` engolir as flags, use `bun scripts/migrate-firestore.ts --dump-json ...`.
-9. (feito) Domínio `snip.mxrqz.com` já está em `apps/web` (`index.html`, `public/sitemap.xml`, `public/robots.txt`).
-10. Configure o Custom Domain no Worker (dashboard Cloudflare).
-11. Integração Git (Workers Builds): no dashboard, Worker `snip` → Settings → Builds → conecte o repositório, branch `main`:
-    - Root directory: `/`
-    - Build command: `bun install --frozen-lockfile && bun --filter web build`
-    - Deploy command: `cd apps/api && bunx wrangler d1 migrations apply snip --remote && bunx wrangler deploy`
-
-    A partir daí cada push em `main` faz build + migrations + deploy. Conecte só depois dos passos 1-10 (com o `database_id` placeholder o deploy falha).
-12. Cutover, nesta ordem:
-    1. No momento do seed (passo 8), troque o deploy da Vercel por um redirect 308 catch-all para o novo domínio e **mantenha-o ativo** (isso também congela as escritas no Firestore antes do seed). `vercel.json`:
-       ```json
-       { "redirects": [{ "source": "/:path*", "destination": "https://<domínio>/:path*", "permanent": true }] }
-       ```
-    2. Antes do cutover, rode o smoke test no navegador na URL workers.dev (signup, link com senha, redirect, dashboard, analytics).
-    3. Antes do cutover, crie uma regra de rate limiting na Cloudflare para `/api/verify-password` e `/api/public/encurtar`.
-    4. Após o cutover, defina `workers_dev: false` em `apps/api/wrangler.jsonc` (ou adicione o host workers.dev a `TRUSTED_ORIGINS`): os POSTs de auth só funcionam a partir de `BASE_URL`.
-
-## ✨ Funcionalidades Atuais
-
-### 🚀 Core Features
-- [x] **Encurtamento de URLs** - Sistema otimizado com códigos únicos
-- [x] **Dashboard Completo** - Interface moderna para gerenciamento
-- [x] **Autenticação Segura** - Better Auth (e-mail+senha)
-- [x] **QR Code Generator** - Geração automática para cada link
-- [x] **Sistema de Busca** - Busca fuzzy com atalhos (Ctrl+Shift+F)
-- [x] **Floating Dock** - Navegação rápida e intuitiva
-- [x] **Tema Dark** - Interface escura como padrão
-- [x] **Responsivo** - Otimizado para mobile e desktop
-
-### 🔒 Proteção de Links (Recém Implementado)
-- [x] **Links com Senha** - Proteção por senha para usuários logados
-- [x] **Data de Expiração** - Links com tempo de vida limitado
-- [x] **Dashboard de Proteção** - Visualização de status de proteção
-- [x] **Autenticação de Links** - Página de verificação de senha
-- [x] **Toast Notifications** - Feedback visual para ações
-- [x] **Show/Hide Password** - Visualização controlada de senhas no dashboard
-
-### 📊 Analytics (Implementado Quase Completo)
-- [x] **Tracking Básico** - Contagem de cliques por link
-- [x] **Stats Dashboard** - Métricas básicas no dashboard  
-- [x] **Analytics Avançados** - Sistema completo com métricas detalhadas
-- [x] **Dashboard Individual** - Analytics por link (`/analytics/:code`)
-- [x] **Métricas Geográficas** - Rastreamento de país, região e cidade
-- [x] **Tracking de Dispositivos** - Browser, OS, mobile/desktop
-- [x] **Análise Temporal** - Horários e padrões de acesso
-- [x] **Charts Interativos** - Visualização com componentes modernos
-- [ ] **Export de Dados** - CSV/JSON (planejado para futuro)
-
-
-## 📋 Roadmap - Features Pendentes
-
-### 🎯 **Próximas Prioridades**
-- [ ] **Planos Premium & Monetização**
-  - [ ] Sistema de planos (Free/Premium)
-  - [ ] Links customizados (custom slugs) - Premium
-  - [ ] Limite de links para usuários Free
-  - [ ] Dashboard de billing e subscriptions
-
-- [ ] **API Pública** 
-  - [ ] Documentação completa da API
-  - [ ] Rate limiting implementado
-  - [ ] API keys para desenvolvedores
-  - [ ] SDK/Libraries para linguagens populares
-
-### 🚀 **Funcionalidades Futuras**
-- [ ] **Bulk Operations**
-  - [ ] Bulk URL shortening
-  - [ ] Bulk deletion de links
-  - [ ] Import/Export via CSV
-  - [ ] Batch operations no dashboard
-
-- [ ] **Performance & Produção** (Futuro)
-  - [ ] Redis cache para alta performance
-  - [ ] CDN para assets estáticos  
-  - [ ] Monitoring avançado
-  - [ ] Error boundaries globais
-  - [ ] SEO optimization completo
-
-- [ ] **Browser Extension**
-  - [ ] Chrome extension
-  - [ ] Firefox add-on
-  - [ ] One-click shortening
-  - [ ] Context menu integration
-
-### 🔮 **Features Avançadas** (Longo Prazo)
-- [ ] **Integração e APIs**
-  - [ ] Webhooks para eventos
-  - [ ] Mobile app (React Native)
-  - [ ] Zapier integration
-  - [ ] Teams e colaboração
-
-- [ ] **Social Features**
-  - [ ] Link sharing via redes sociais
-  - [ ] Public link directories
-  - [ ] Link collections/folders
-  - [ ] Community features
-
-### 💡 Prioridade Baixa
-- [ ] **Features Avançadas**
-  - [ ] A/B testing para links
-  - [ ] Geolocation-based redirects
-  - [ ] Device-specific redirects
-  - [ ] Link retargeting pixels
-  - [ ] Advanced URL validation
-
-- [ ] **Admin & Moderation**
-  - [ ] Admin dashboard
-  - [ ] Content moderation
-  - [ ] Spam detection
-  - [ ] User management system
-
-- [ ] **Monetização**
-  - [ ] Premium features
-  - [ ] Usage-based pricing
-  - [ ] White-label solution
-  - [ ] Analytics API subscription
-
-## 🛠️ Desenvolvimento
-
-### Scripts Disponíveis
-```bash
-bun run dev               # api (wrangler dev) + web (vite)
+bun run dev               # api + web
 bun run test              # testes da API
-bun run deploy            # build do web + wrangler deploy
-bun run migrate:firestore # gera o seed do D1 a partir do Firestore/Clerk
+bun run deploy            # build do web + wrangler deploy (manual; em produção quem faz é o Workers Builds)
+bun run migrate:firestore # seed único da stack antiga (ver docs/migracao-cloudflare.md)
 ```
 
-### Padrões de Código
-- **SOLID Principles** - Arquitetura limpa
-- **Clean Code** - Código legível e maintível
-- **TypeScript** - Type safety completo
-- **Component Composition** - Reutilização de componentes
+## ☁️ Deploy
 
-## 📊 Métricas do Projeto
+Cada push em `main` dispara o Workers Builds, que roda build, migrations do D1 e deploy. Configuração:
+- Root directory: `/`
+- Build command: `bun install --frozen-lockfile && bun --filter web build`
+- Deploy command: `cd apps/api && bunx wrangler d1 migrations apply snip --remote && bunx wrangler deploy`
 
-### Funcionalidades Implementadas
-- ✅ **Core Features** (8/8) - 100%
-- ✅ **Proteção de Links** (6/6) - 100%
-- ✅ **Analytics Avançados** (7/8) - 87.5%
-- ⚠️ **API Pública** (0/4) - 0% (Próxima prioridade)
-- ❌ **Planos Premium** (0/4) - 0% (Próxima prioridade)
+Secrets do Worker: `BETTER_AUTH_SECRET` e `IP_SALT`. Os vars (`BASE_URL`, `MAIL_FROM`) ficam em `apps/api/wrangler.jsonc`.
 
-### Status Geral: **🟢 Funcional e Estável**
-*Sistema principal completo com todas as funcionalidades core implementadas*
+A migração da stack antiga (Vercel + Firestore + Clerk) está em [docs/migracao-cloudflare.md](docs/migracao-cloudflare.md).
 
-## 🤝 Contribuição
+## 📋 Roadmap
 
-1. Fork o projeto
-2. Crie uma branch para sua feature (`git checkout -b feature/AmazingFeature`)
-3. Commit suas mudanças (`git commit -m 'Add some AmazingFeature'`)
-4. Push para a branch (`git push origin feature/AmazingFeature`)
-5. Abra um Pull Request
-
-## 📝 Licença
-
-Este projeto está sob a licença MIT. Veja o arquivo [LICENSE](LICENSE) para mais detalhes.
+- [ ] Export de analytics (CSV/JSON)
+- [ ] Slugs customizados
+- [ ] Editar e excluir links pelo dashboard
+- [ ] API pública com API keys e rate limiting
+- [ ] Planos Free/Premium
+- [ ] Operações em lote (encurtar e importar via CSV)
+- [ ] Extensão de navegador
+- [ ] Cache de redirect em KV, se o D1 virar gargalo
 
 ## 🔧 Troubleshooting
 
@@ -215,12 +105,23 @@ cd apps/api && bunx wrangler d1 migrations apply snip --local
 
 **E-mail de reset não chega**
 ```bash
-cd apps/api && bunx wrangler email sending list   # domínio precisa aparecer; MAIL_FROM tem de ser dele
+cd apps/api && bunx wrangler email sending list   # o domínio precisa aparecer, e o MAIL_FROM tem que ser dele
 ```
+
+**`wrangler dev` falha com NonExistentAssetsDirError**
+```bash
+bun --filter web build
+```
+
+## 🤝 Contribuição
+
+1. Fork o projeto
+2. Crie uma branch (`git checkout -b feature/minha-feature`)
+3. Rode `bun run test`
+4. Abra um Pull Request
 
 ---
 
 <div align="center">
-  <p>Feito com ❤️ usando as melhores tecnologias modernas</p>
-  <p><strong>Bun</strong> • <strong>Cloudflare Workers</strong> • <strong>Hono</strong> • <strong>React</strong> • <strong>TypeScript</strong> • <strong>Tailwind CSS</strong></p>
+  <p><strong>Bun</strong> • <strong>Cloudflare Workers</strong> • <strong>D1</strong> • <strong>Hono</strong> • <strong>Better Auth</strong> • <strong>Vite</strong> • <strong>React</strong> • <strong>TypeScript</strong> • <strong>Tailwind CSS</strong></p>
 </div>
