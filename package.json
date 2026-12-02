@@ -1,9 +1,15 @@
 {
   "private": true,
-  "workspaces": ["apps/*"],
+  "workspaces": [
+    "apps/*"
+  ],
   "scripts": {
     "dev": "bun --filter '*' dev",
     "test": "bun --filter api test",
-    "deploy": "bun --filter web build && bun --filter api deploy"
+    "deploy": "bun --filter web build && bun --filter api deploy",
+    "migrate:firestore": "bun scripts/migrate-firestore.ts"
+  },
+  "devDependencies": {
+    "firebase-admin": "^14.5.1"
   }
 }

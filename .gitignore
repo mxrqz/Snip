@@ -59,3 +59,6 @@ next-env.d.ts
 .wrangler/
 dist/
 .dev.vars
+
+# migration output
+scripts/out/
