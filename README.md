@@ -1,21 +1,62 @@
 # 🔗 Snip - Encurtador de Links Inteligente
 
 ![Bun](https://img.shields.io/badge/Bun-000000?style=for-the-badge&logo=bun&logoColor=white)
-![Next.js](https://img.shields.io/badge/Next.js-000000?style=for-the-badge&logo=nextdotjs&logoColor=white)
+![Cloudflare Workers](https://img.shields.io/badge/Cloudflare_Workers-F38020?style=for-the-badge&logo=cloudflare&logoColor=white)
+![Hono](https://img.shields.io/badge/Hono-E36002?style=for-the-badge&logo=hono&logoColor=white)
 ![React](https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)
 ![TypeScript](https://img.shields.io/badge/TypeScript-007ACC?style=for-the-badge&logo=typescript&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white)
-![Firebase](https://img.shields.io/badge/Firebase-039BE5?style=for-the-badge&logo=Firebase&logoColor=white)
-![Clerk](https://img.shields.io/badge/Clerk-6C47FF?style=for-the-badge&logo=clerk&logoColor=white)
 
 Um encurtador de links moderno com analytics avançados, interface elegante e sistema de autenticação robusto.
+
+## 🏗️ Stack
+
+Monorepo Bun com dois apps: `apps/api` (Worker Hono + D1 + Better Auth, e-mail via Resend) e `apps/web` (SPA Vite + React + Tailwind + shadcn/ui).
+O Worker serve a SPA (`apps/web/dist`) como assets estáticos e a API em `/api/*`. Deploy na Cloudflare via GitHub Actions.
+
+## 🚀 Desenvolvimento local
+
+```bash
+bun install
+cp apps/api/.dev.vars.example apps/api/.dev.vars   # preencha os valores
+cd apps/api && bunx wrangler d1 migrations apply snip --local && cd ../..
+bun run dev
+```
+
+### Testes
+```bash
+bun run test   # vitest da API
+```
+
+## ☁️ Primeiro deploy / cutover
+
+Faça na ordem:
+
+1. `bunx wrangler d1 create snip` e coloque o `database_id` em `apps/api/wrangler.jsonc`.
+2. Secrets, um por vez (`bunx wrangler secret put <NOME>` em `apps/api`): `BETTER_AUTH_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `RESEND_API_KEY`, `RESEND_AUDIENCE_ID`, `IP_SALT`.
+3. Defina a var `BASE_URL` (URL pública, ex.: `https://<domínio>`) em `apps/api/wrangler.jsonc`.
+4. Google OAuth: adicione o callback `https://<domínio>/api/auth/callback/google`.
+5. Resend: verifique o domínio de envio e troque o `from` placeholder `onboarding@resend.dev` em `apps/api/src/auth.ts`.
+6. Migrations remotas: `cd apps/api && bunx wrangler d1 migrations apply snip --remote`.
+7. Deploy: `bun run deploy` (build do web + `wrangler deploy`).
+8. Seed do Firestore/Clerk no D1, **uma única vez, com o D1 vazio**:
+   ```bash
+   export FIREBASE_SERVICE_ACCOUNT_KEY=/path/key.json CLERK_SECRET_KEY=sk_live_... IP_SALT=<mesmo valor do secret do Worker>
+   bun run migrate:firestore -- --dump-json /tmp/snap.json   # gera scripts/out/seed.sql e mostra contagens origem vs. seed
+   cd apps/api && bunx wrangler d1 execute snip --remote --file ../../scripts/out/seed.sql   # rode com --local antes
+   ```
+   Confira `source.links - skippedLinks == seeded.links` e compare com `COUNT(*)` no D1. Os ids de usuário são UUIDs novos a cada execução e o seed não tem transação: reexecutar dá erro de PK/unique e falha no meio deixa dados parciais, então resete o D1 antes de tentar de novo. Se o `bun run` engolir as flags, use `bun scripts/migrate-firestore.ts --dump-json ...`.
+9. Troque o domínio `snip.vercel.app` em `apps/web` (`index.html` canonical, `public/sitemap.xml`, `public/robots.txt`) e faça novo deploy.
+10. Configure o Custom Domain no Worker (dashboard Cloudflare).
+11. GitHub: crie os secrets `CLOUDFLARE_API_TOKEN` e `CLOUDFLARE_ACCOUNT_ID` (o `deploy.yml` faz migrations + deploy a cada push em `main`).
+12. Desligue a Vercel após uma semana.
 
 ## ✨ Funcionalidades Atuais
 
 ### 🚀 Core Features
 - [x] **Encurtamento de URLs** - Sistema otimizado com códigos únicos
 - [x] **Dashboard Completo** - Interface moderna para gerenciamento
-- [x] **Autenticação Segura** - Integração com Clerk + Firebase
+- [x] **Autenticação Segura** - Better Auth (e-mail+senha e Google)
 - [x] **QR Code Generator** - Geração automática para cada link
 - [x] **Sistema de Busca** - Busca fuzzy com atalhos (Ctrl+Shift+F)
 - [x] **Floating Dock** - Navegação rápida e intuitiva
@@ -34,82 +75,13 @@ Um encurtador de links moderno com analytics avançados, interface elegante e si
 - [x] **Tracking Básico** - Contagem de cliques por link
 - [x] **Stats Dashboard** - Métricas básicas no dashboard  
 - [x] **Analytics Avançados** - Sistema completo com métricas detalhadas
-- [x] **Dashboard Individual** - Analytics por link (`/analytics/[shortCode]`)
+- [x] **Dashboard Individual** - Analytics por link (`/analytics/:code`)
 - [x] **Métricas Geográficas** - Rastreamento de país, região e cidade
 - [x] **Tracking de Dispositivos** - Browser, OS, mobile/desktop
 - [x] **Análise Temporal** - Horários e padrões de acesso
 - [x] **Charts Interativos** - Visualização com componentes modernos
 - [ ] **Export de Dados** - CSV/JSON (planejado para futuro)
 
-## 🚀 Como Executar
-
-### Pré-requisitos
-- **Bun** (runtime recomendado)
-- Node.js 18+
-- Conta Firebase
-- Conta Clerk
-
-### Instalação
-```bash
-# Clone o repositório
-git clone <repository-url>
-cd snip
-
-# Instale as dependências
-bun install
-
-# Configure as variáveis de ambiente
-cp .env.example .env.local
-```
-
-### Configuração de Ambiente
-```env
-# Clerk Authentication
-NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_test_...
-CLERK_SECRET_KEY=sk_test_...
-
-# Firebase
-NEXT_PUBLIC_FIREBASE_API_KEY=...
-NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=...
-NEXT_PUBLIC_FIREBASE_PROJECT_ID=...
-FIREBASE_SERVICE_ACCOUNT_KEY={"type":"service_account",...}
-```
-
-### Executar em Desenvolvimento
-```bash
-bun dev
-```
-
-Acesse [http://localhost:3000](http://localhost:3000) para ver a aplicação.
-
-## 🏗️ Arquitetura
-
-### Stack Tecnológico
-- **Runtime**: Bun (ultra-fast JavaScript runtime)
-- **Framework**: Next.js 15.5.2 (App Router)
-- **Frontend**: React 19.1.0 + TypeScript
-- **Styling**: Tailwind CSS + shadcn/ui
-- **Database**: Firebase Firestore
-- **Auth**: Clerk + Firebase Admin
-- **Deployment**: Vercel
-
-### Estrutura do Projeto
-```
-src/
-├── app/
-│   ├── api/              # API Routes (Next.js App Router)
-│   │   ├── analytics/    # Endpoints de analytics
-│   │   ├── dashboard/    # APIs do dashboard
-│   │   └── encurtar/     # Core shortening API
-│   ├── components/       # Componentes React
-│   │   ├── analytics/    # Componentes de métricas
-│   │   ├── dashboard/    # Interface do dashboard
-│   │   └── landing/      # Landing page
-│   ├── services/         # Camada de serviços
-│   ├── hooks/           # Custom React hooks
-│   ├── types/           # Definições TypeScript
-│   └── utils/           # Utilitários e helpers
-```
 
 ## 📋 Roadmap - Features Pendentes
 
@@ -183,22 +155,10 @@ src/
 
 ### Scripts Disponíveis
 ```bash
-bun dev          # Desenvolvimento
-bun build        # Build de produção
-bun start        # Executar build
-bun lint         # Linting
-```
-
-### Comandos Úteis
-```bash
-# Adicionar componente shadcn/ui
-bunx shadcn-ui@latest add button
-
-# Instalar nova dependência
-bun add package-name
-
-# Análise de bundle
-bun build --analyze
+bun run dev               # api (wrangler dev) + web (vite)
+bun run test              # testes da API
+bun run deploy            # build do web + wrangler deploy
+bun run migrate:firestore # gera o seed do D1 a partir do Firestore/Clerk
 ```
 
 ### Padrões de Código
@@ -234,29 +194,19 @@ Este projeto está sob a licença MIT. Veja o arquivo [LICENSE](LICENSE) para ma
 
 ## 🔧 Troubleshooting
 
-### Problemas Comuns
-
-**Erro de build com Firebase Admin**
+**Banco local sem tabelas**
 ```bash
-# Certifique-se de que as variáveis de ambiente estão configuradas
-echo $FIREBASE_SERVICE_ACCOUNT_KEY
+cd apps/api && bunx wrangler d1 migrations apply snip --local
 ```
 
-**Problemas com Clerk**
+**Login com Google falha**
 ```bash
-# Verifique as chaves no dashboard do Clerk
-# Confirme que as URLs de callback estão corretas
-```
-
-**Erro de TypeScript**
-```bash
-# Limpe o cache e rebuilde
-bun run build --clean
+# Confirme o callback https://<domínio>/api/auth/callback/google e o BASE_URL
 ```
 
 ---
 
 <div align="center">
   <p>Feito com ❤️ usando as melhores tecnologias modernas</p>
-  <p><strong>Bun</strong> • <strong>Next.js</strong> • <strong>React</strong> • <strong>TypeScript</strong> • <strong>Tailwind CSS</strong> • <strong>Firebase</strong> • <strong>Clerk</strong></p>
+  <p><strong>Bun</strong> • <strong>Cloudflare Workers</strong> • <strong>Hono</strong> • <strong>React</strong> • <strong>TypeScript</strong> • <strong>Tailwind CSS</strong></p>
 </div>

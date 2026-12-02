@@ -2,7 +2,7 @@ name: Update Case Study Images
 
 on:
   push:
-    branches: [master]
+    branches: [main]
     paths: 
       - 'CASE_STUDY.md'
       - 'apps/web/public/**'
