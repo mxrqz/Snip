@@ -48,7 +48,7 @@ Faça na ordem:
    Confira `source.links - skippedLinks == seeded.links` e compare com `COUNT(*)` no D1. Os ids de usuário são UUIDs novos a cada execução e o seed não tem transação: reexecutar dá erro de PK/unique e falha no meio deixa dados parciais, então resete o D1 antes de tentar de novo. Se o `bun run` engolir as flags, use `bun scripts/migrate-firestore.ts --dump-json ...`.
 9. Troque o domínio `snip.vercel.app` em `apps/web` (`index.html` canonical, `public/sitemap.xml`, `public/robots.txt`) e faça novo deploy.
 10. Configure o Custom Domain no Worker (dashboard Cloudflare).
-11. GitHub: crie os secrets `CLOUDFLARE_API_TOKEN` e `CLOUDFLARE_ACCOUNT_ID` (o `deploy.yml` faz migrations + deploy a cada push em `main`).
+11. GitHub: crie os secrets `CLOUDFLARE_API_TOKEN` e `CLOUDFLARE_ACCOUNT_ID`. O `deploy.yml` faz migrations + deploy a cada push em `main`: só faça push em `main` depois dos passos 1-10, pois com o `database_id` placeholder o deploy falha.
 12. Desligue a Vercel após uma semana.
 
 ## ✨ Funcionalidades Atuais
@@ -166,7 +166,6 @@ bun run migrate:firestore # gera o seed do D1 a partir do Firestore/Clerk
 - **Clean Code** - Código legível e maintível
 - **TypeScript** - Type safety completo
 - **Component Composition** - Reutilização de componentes
-- **Server Components** - Performance otimizada
 
 ## 📊 Métricas do Projeto
 

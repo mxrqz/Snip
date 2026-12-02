@@ -24,9 +24,9 @@ jobs:
     
     - name: Update image paths in CASE_STUDY.md
       run: |
-        # Substitui paths locais por URLs do GitHub (força master branch)
-        sed -i 's|<img src="./public/|<img src="https://raw.githubusercontent.com/${{ github.repository }}/master/apps/web/public/|g' CASE_STUDY.md
-        sed -i 's|<img src="public/|<img src="https://raw.githubusercontent.com/${{ github.repository }}/master/apps/web/public/|g' CASE_STUDY.md
+        # Substitui paths locais por URLs do GitHub (força main branch)
+        sed -i 's|<img src="./public/|<img src="https://raw.githubusercontent.com/${{ github.repository }}/main/apps/web/public/|g' CASE_STUDY.md
+        sed -i 's|<img src="public/|<img src="https://raw.githubusercontent.com/${{ github.repository }}/main/apps/web/public/|g' CASE_STUDY.md
     
     - name: Check for changes
       id: verify-changed-files
