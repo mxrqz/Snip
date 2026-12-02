@@ -1,12 +1,12 @@
 'use client';
 
 import { Button } from "@/components/ui/button";
-import { useUser } from "@clerk/nextjs";
+import { authClient } from "@/lib/auth-client";
 import { BarChart3, QrCode, Zap, Calendar, Search } from 'lucide-react';
-import Link from "next/link";
+import { Link } from "react-router";
 
 export function Features() {
-  const { isSignedIn } = useUser()
+  const isSignedIn = !!authClient.useSession().data
 
   return (
     <section className="w-full flex gap-16 flex-col items-center">
@@ -170,7 +170,7 @@ export function Features() {
       </div>
 
       {/* Bottom CTA */}
-      <Link href={isSignedIn ? '/dashboard' : '/login'}>
+      <Link to={isSignedIn ? '/dashboard' : '/login'}>
         <Button className="bg-foreground text-background group/modal-btn relative overflow-hidden hover:bg-foreground">
           <span className="group-hover/modal-btn:translate-x-96 text-center transition duration-500">
             Experimente todas as funcionalidades

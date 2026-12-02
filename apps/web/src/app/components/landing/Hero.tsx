@@ -2,12 +2,12 @@
 
 import { Button } from '@/components/ui/button';
 import { ArrowRight } from 'lucide-react';
-import Link from 'next/link';
+import { Link } from "react-router";
 import Spotlight from "../Spotlight";
-import { useUser } from "@clerk/nextjs";
+import { authClient } from "@/lib/auth-client";
 
 export function Hero() {
-  const { isLoaded, isSignedIn } = useUser()
+  const isSignedIn = !!authClient.useSession().data
 
   return (
     <section className="flex flex-col md:flex-row gap-16 items-center w-full">
@@ -25,7 +25,7 @@ export function Hero() {
 
         {/* CTA Buttons */}
         <div className="flex flex-col sm:flex-row gap-4">
-          <Link href={isLoaded && isSignedIn ? '/dashboard' : '/login'}>
+          <Link to={isSignedIn ? '/dashboard' : '/login'}>
             <Button size="lg" className="bg-white text-black hover:bg-gray-300 px-8 py-4 text-lg font-semibold">
               Começar Agora
               <ArrowRight className="w-5 h-5 ml-2" />

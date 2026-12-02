@@ -1,13 +1,12 @@
 'use client';
 
 import { Button } from "@/components/ui/button";
-import { useUser } from "@clerk/nextjs";
+import { authClient } from "@/lib/auth-client";
 import { Clipboard, Link2, BarChart3, ExternalLink } from 'lucide-react';
-import Image from "next/image";
-import Link from "next/link";
+import { Link } from "react-router";
 
 export function HowItWorks() {
-  const { isSignedIn } = useUser()
+  const isSignedIn = !!authClient.useSession().data
 
   // const steps = [
   //   {
@@ -44,11 +43,11 @@ export function HowItWorks() {
           <Clipboard className="size-8" />
 
           <div className="hidden md:block absolute w-32 h-full right-0 translate-x-1/2 opacity-15">
-            <Image src={"/arrowRightOutline.png"} alt="arrowRight" fill className="object-contain" />
+            <img src={"/arrowRightOutline.png"} alt="arrowRight" className="absolute inset-0 size-full object-contain" />
           </div>
 
           <div className="md:hidden absolute w-32 h-full bottom-0 translate-y-1/2 opacity-15">
-            <Image src={"/arrowRightOutline.png"} alt="arrowRight" fill className="object-contain rotate-90 translate-x-1/2" />
+            <img src={"/arrowRightOutline.png"} alt="arrowRight" className="absolute inset-0 size-full object-contain rotate-90 translate-x-1/2" />
           </div>
 
           <h3 className="text-xl font-semibold">Encurte URLs Instantaneamente</h3>
@@ -62,19 +61,19 @@ export function HowItWorks() {
           <Link2 className="size-8" />
 
           <div className="hidden md:block absolute w-32 h-full right-0 translate-x-1/2 opacity-15">
-            <Image src={"/arrowRightOutline.png"} alt="arrowRight" fill className="object-contain" />
+            <img src={"/arrowRightOutline.png"} alt="arrowRight" className="absolute inset-0 size-full object-contain" />
           </div>
 
           <div className="md:hidden absolute w-32 h-full bottom-0 translate-y-1/2 opacity-15">
-            <Image src={"/arrowRightOutline.png"} alt="arrowRight" fill className="object-contain rotate-90 translate-x-1/2" />
+            <img src={"/arrowRightOutline.png"} alt="arrowRight" className="absolute inset-0 size-full object-contain rotate-90 translate-x-1/2" />
           </div>
 
           <div className="hidden md:block absolute w-32 h-full left-0 -translate-x-1/2 opacity-15">
-            <Image src={"/arrowRightOutline.png"} alt="arrowRight" fill className="object-contain" />
+            <img src={"/arrowRightOutline.png"} alt="arrowRight" className="absolute inset-0 size-full object-contain" />
           </div>
 
           <div className="md:hidden absolute w-32 h-full top-0 -translate-y-1/2 opacity-15">
-            <Image src={"/arrowRightOutline.png"} alt="arrowRight" fill className="object-contain rotate-90 translate-x-1/2" />
+            <img src={"/arrowRightOutline.png"} alt="arrowRight" className="absolute inset-0 size-full object-contain rotate-90 translate-x-1/2" />
           </div>
 
           <h3 className="text-xl font-semibold">Gere Links Profissionais</h3>
@@ -88,11 +87,11 @@ export function HowItWorks() {
           <BarChart3 className="size-8" />
 
           <div className="hidden md:block absolute w-32 h-full left-0 -translate-x-1/2 opacity-15">
-            <Image src={"/arrowRightOutline.png"} alt="arrowRight" fill className="object-contain" />
+            <img src={"/arrowRightOutline.png"} alt="arrowRight" className="absolute inset-0 size-full object-contain" />
           </div>
 
           <div className="md:hidden absolute w-32 h-full top-0 -translate-y-1/2 opacity-15">
-            <Image src={"/arrowRightOutline.png"} alt="arrowRight" fill className="object-contain rotate-90 translate-x-1/2" />
+            <img src={"/arrowRightOutline.png"} alt="arrowRight" className="absolute inset-0 size-full object-contain rotate-90 translate-x-1/2" />
           </div>
 
           <h3 className="text-xl font-semibold">Analytics Avançados Gratuitos</h3>
@@ -105,7 +104,7 @@ export function HowItWorks() {
 
       {/* Bottom CTA */}
       <div className="text-center mt-16">
-        <Link href={isSignedIn ? '/dashboard' : '/login'}>
+        <Link to={isSignedIn ? '/dashboard' : '/login'}>
           <Button className="bg-foreground text-background group/modal-btn relative overflow-hidden hover:bg-foreground">
             <span className="group-hover/modal-btn:translate-x-96 text-center transition duration-500 flex gap-1">
               Comece Agora <span className="hidden md:block"> - Setup em poucos segundos</span>

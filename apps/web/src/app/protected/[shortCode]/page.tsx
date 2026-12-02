@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { useNavigate, useParams } from 'react-router';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -10,7 +10,7 @@ import { toast } from 'sonner';
 
 export default function ProtectedLinkPage() {
   const params = useParams();
-  const router = useRouter();
+  const navigate = useNavigate();
   const shortCode = params.shortCode as string;
   
   const [password, setPassword] = useState('');
@@ -38,9 +38,9 @@ export default function ProtectedLinkPage() {
 
       if (data.success && data.valid) {
         toast.success('Senha correta! Redirecionando...');
-        // Redirecionar para o link original
+        // a API devolve o destino; a senha nunca vai para a URL
         setTimeout(() => {
-          window.location.href = `/${shortCode}?password=${encodeURIComponent(password)}`;
+          window.location.href = data.url;
         }, 1000);
       } else {
         toast.error('Senha incorreta. Tente novamente.');
@@ -59,7 +59,7 @@ export default function ProtectedLinkPage() {
       <div className="w-full max-w-md space-y-4">
         <Button 
           variant="ghost" 
-          onClick={() => router.push('/')}
+          onClick={() => navigate('/')}
           className="mb-4"
         >
           <ArrowLeft className="w-4 h-4 mr-2" />

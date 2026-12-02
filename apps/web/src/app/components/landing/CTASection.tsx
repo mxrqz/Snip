@@ -3,7 +3,7 @@
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ArrowRight, Zap, Shield } from 'lucide-react';
-import Link from 'next/link';
+import { Link } from "react-router";
 import { useState } from 'react';
 import { toast } from 'sonner';
 
@@ -63,7 +63,7 @@ export function CTASection() {
         </div>
 
         <p className="text-xl text-background text-pretty">
-          Grandes novidades estão chegando! <br /> Receba updates exclusivos sobre o <Link href={"#"}><u>Momentum</u></Link> e nossos próximos lançamentos.
+          Grandes novidades estão chegando! <br /> Receba updates exclusivos sobre o <Link to={"#"}><u>Momentum</u></Link> e nossos próximos lançamentos.
         </p>
       </div>
 

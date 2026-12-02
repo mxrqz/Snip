@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import { Link } from "react-router";
 import { Button } from '@/components/ui/button';
 import { Home, ArrowLeft } from 'lucide-react';
 
@@ -21,7 +21,7 @@ export default function NotFound() {
 
         <div className="flex flex-col sm:flex-row gap-4 justify-center">
           <Button asChild variant="default">
-            <Link href="/">
+            <Link to="/">
               <Home className="w-4 h-4 mr-2" />
               Voltar ao início
             </Link>

@@ -13,7 +13,6 @@ import { Badge } from '@/components/ui/badge';
 import { Download, Copy, Share, ExternalLink, QrCode } from 'lucide-react';
 import QRCode from 'qrcode';
 import { copyToClipboard } from '@/app/utils/functions';
-import Image from "next/image";
 
 interface QRCodeDialogProps {
   isOpen?: boolean;
@@ -128,7 +127,7 @@ export function QRCodeDialog({
                 <div className="text-gray-500">Gerando QR Code...</div>
               </div>
             ) : qrCodeDataURL ? (
-              <Image
+              <img
                 src={qrCodeDataURL}
                 alt="QR Code"
                 className="w-[300px] h-[300px] rounded-lg border"

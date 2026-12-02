@@ -1,8 +1,8 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { useAuth } from '@clerk/nextjs';
-import { useParams, useRouter } from 'next/navigation';
+import { useNavigate, useParams } from 'react-router';
+import { authClient } from '@/lib/auth-client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -24,9 +24,11 @@ import LineChart from '@/app/components/charts/LineChart';
 import PieChart from '@/app/components/charts/PieChart';
 
 export default function AnalyticsPage() {
-  const { isLoaded, userId } = useAuth();
+  const { data: session, isPending } = authClient.useSession();
+  const isLoaded = !isPending;
+  const userId = session?.user.id;
   const params = useParams();
-  const router = useRouter();
+  const navigate = useNavigate();
   const shortCode = params.shortCode as string;
 
   const [analytics, setAnalytics] = useState<LinkAnalytics | null>(null);
@@ -70,13 +72,7 @@ export default function AnalyticsPage() {
     try {
       const response = await fetch(`/api/dashboard/links/${shortCode}`);
       
-      // Verificar código de status específico para acesso negado
-      if (response.status === 403) {
-        setError('Acesso negado - Você não tem permissão para visualizar este link');
-        setLoading(false);
-        return;
-      }
-      
+      // 404 cobre "não existe" e "é de outro usuário"
       if (response.status === 404) {
         setError('Link não encontrado');
         setLoading(false);
@@ -105,11 +101,12 @@ export default function AnalyticsPage() {
   }, [shortCode]);
 
   useEffect(() => {
+    if (isLoaded && !userId) navigate('/login', { replace: true });
     if (isLoaded && userId && shortCode) {
       fetchAnalytics();
       fetchLinkData();
     }
-  }, [isLoaded, userId, shortCode, fetchAnalytics, fetchLinkData]);
+  }, [isLoaded, userId, shortCode, fetchAnalytics, fetchLinkData, navigate]);
 
   const getTopItems = (data: Record<string, number>, limit: number = 5) => {
     return Object.entries(data)
@@ -160,7 +157,7 @@ export default function AnalyticsPage() {
       <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="text-center space-y-4">
           <div className="text-red-500">{error || 'Analytics não encontrados'}</div>
-          <Button onClick={() => router.back()} variant="outline">
+          <Button onClick={() => navigate(-1)} variant="outline">
             <ArrowLeft className="w-4 h-4 mr-2" />
             Voltar
           </Button>
@@ -177,7 +174,7 @@ export default function AnalyticsPage() {
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-4">
             <Button 
-              onClick={() => router.push('/dashboard')} 
+              onClick={() => navigate('/dashboard')} 
               variant="ghost" 
               size="sm"
             >

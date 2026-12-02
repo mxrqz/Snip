@@ -60,6 +60,7 @@ it("links: paginação, sem hash, e stats", async () => {
   expect(data.totalCount).toBe(3);
   expect(data.links.map((l: any) => l.shortCode)).toEqual(["pg003", "pg002"]);
   expect(JSON.stringify(data)).not.toContain("password_hash");
+  expect(data.links[0]).not.toHaveProperty("password");
   expect(data.links[0]).toMatchObject({ originalUrl: "https://a.com", shortUrl: `${env.BASE_URL}/pg003`, hasPassword: true });
   const p2 = (await (await get("/api/dashboard/links?page=2&limit=2", cookie)).json()) as any;
   expect(p2.data.hasMore).toBe(false);

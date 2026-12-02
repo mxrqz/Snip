@@ -29,8 +29,7 @@ const toDto = (l: LinkRow, baseUrl: string) => ({
   createdAt: iso(l.created_at),
   expiresAt: iso(l.expires_at),
   lastClickAt: iso(l.last_click_at),
-  // o dashboard só testa se é truthy; nunca expõe o hash
-  password: l.password_hash ? "••••••" : null,
+  // nunca expõe o hash
   hasPassword: !!l.password_hash,
   clicks: l.clicks,
 });

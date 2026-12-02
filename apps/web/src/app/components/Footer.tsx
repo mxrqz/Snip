@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import { Link } from "react-router";
 import { SnipLogoCompleta } from './snip-logos';
 
 export function Footer() {
@@ -28,14 +28,14 @@ export function Footer() {
           <div className="flex flex-col md:flex-row w-full md:w-fit items-center text-nowrap gap-5 md:gap-10 h-fit text-sm">
             <div className="w-full items-center md:items-start flex flex-col gap-5">
               <Link
-                href="/termos"
+                to="/termos"
                 className="text-accent-foreground hover:text-foreground/30 h-fit"
               >
                 Termos de Uso
               </Link>
 
               <Link
-                href="/privacidade"
+                to="/privacidade"
                 className="text-accent-foreground hover:text-foreground/30 h-fit"
               >
                 Política de Privacidade
@@ -44,14 +44,14 @@ export function Footer() {
 
             <div className="w-full items-center md:items-start flex flex-col gap-5">
               <Link
-                href="/cancelamento"
+                to="/cancelamento"
                 className="text-accent-foreground hover:text-foreground/30 h-fit"
               >
                 Política de Cancelamento
               </Link>
 
               <Link
-                href="/reembolso"
+                to="/reembolso"
                 className="text-accent-foreground hover:text-foreground/30 h-fit"
               >
                 Política de Reembolso

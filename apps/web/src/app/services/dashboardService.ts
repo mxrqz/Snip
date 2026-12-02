@@ -1,6 +1,5 @@
 import { toast } from 'sonner';
-import { PaginatedLinks } from '@/app/utils/database';
-import { CreateLinkResponse, CreatePublicLinkResponse, LinkProtection } from "../types/types";
+import { CreateLinkResponse, LinkProtection, PaginatedLinks } from "../types/types";
 
 interface UserStats {
   totalLinks: number;

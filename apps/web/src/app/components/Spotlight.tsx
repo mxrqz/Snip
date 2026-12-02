@@ -3,12 +3,12 @@ import { useState, useEffect } from 'react';
 import { copyToClipboard } from "@/app/utils/functions";
 import { createLink } from "@/app/services/dashboardService";
 import { CreateLinkResponse } from "@/app/types/types";
-import Link from "next/link";
+import { Link } from "react-router";
 import { Button } from "@/components/ui/button";
-import { useUser } from "@clerk/nextjs";
+import { authClient } from "@/lib/auth-client";
 
 export default function Spotlight({ isOpen }: { isOpen: boolean }) {
-    const { isSignedIn } = useUser();
+    const isSignedIn = !!authClient.useSession().data;
     const [input, setInput] = useState('');
     const [shortUrl, setShortUrl] = useState('');
     const [shortUrlData, setShortUrlData] = useState<CreateLinkResponse>();
@@ -131,7 +131,7 @@ export default function Spotlight({ isOpen }: { isOpen: boolean }) {
                     {showResult && shortUrlData && shortUrlData.data && (
                         <div className="flex flex-col gap-3 w-full">
                             {isSignedIn ? (
-                                <Link href={`/analytics/${shortUrlData.data?.shortCode}`} target="_blank">
+                                <Link to={`/analytics/${shortUrlData.data?.shortCode}`} target="_blank">
                                     <div className="flex items-center justify-between gap-3 p-4 bg-black rounded-2xl cursor-pointer hover:bg-gray-800 transition-colors">
                                         <div className="flex gap-4 items-center">
                                             <div className="w-8 h-8 bg-white rounded-lg flex items-center justify-center">

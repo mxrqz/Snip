@@ -1,14 +1,15 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useAuth } from '@clerk/nextjs';
+import { useNavigate } from 'react-router';
+import { authClient } from '@/lib/auth-client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, } from '@/components/ui/table';
 import { Pagination, PaginationContent, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious, } from '@/components/ui/pagination';
-import { Link2, MousePointerClick, Calendar, Copy, ExternalLink, BarChart3, Plus, HomeIcon, PlusIcon, SearchIcon, Settings, Lock, Clock, Eye, EyeOff } from 'lucide-react';
+import { Link2, MousePointerClick, Calendar, Copy, ExternalLink, BarChart3, Plus, HomeIcon, PlusIcon, SearchIcon, Settings, Lock, Clock } from 'lucide-react';
 import { copyToClipboard, formatDate } from "../utils/functions";
 import { fetchStats, fetchLinks, createLink } from '@/app/services/dashboardService';
 import { LinkData } from "../types/types";
@@ -44,7 +45,10 @@ const navItems: DockItem[] = [
 ]
 
 export default function Dashboard() {
-  const { isLoaded, userId } = useAuth();
+  const { data: session, isPending } = authClient.useSession();
+  const isLoaded = !isPending;
+  const userId = session?.user.id;
+  const navigate = useNavigate();
   const [stats, setStats] = useState<UserStats>({ totalLinks: 0, totalClicks: 0, todayClicks: 0 });
   const [links, setLinks] = useState<LinkData[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
@@ -61,7 +65,6 @@ export default function Dashboard() {
   const [selectedLink, setSelectedLink] = useState<LinkData | null>(null);
   const [searchDialogOpen, setSearchDialogOpen] = useState(false);
   const [isSpotlightOpen, setIsSpotlightOpen] = useState(false);
-  const [visiblePasswords, setVisiblePasswords] = useState<Set<string>>(new Set());
 
   const handleFetchStats = async () => {
     const result = await fetchStats();
@@ -102,16 +105,6 @@ export default function Dashboard() {
     return url.length > maxLength ? `${url.substring(0, maxLength)}...` : url;
   };
 
-  const togglePasswordVisibility = (shortCode: string) => {
-    const newVisible = new Set(visiblePasswords);
-    if (newVisible.has(shortCode)) {
-      newVisible.delete(shortCode);
-    } else {
-      newVisible.add(shortCode);
-    }
-    setVisiblePasswords(newVisible);
-  };
-
   const closeQRDialog = () => {
     setQrDialogOpen(false);
     setSelectedLink(null);
@@ -142,11 +135,12 @@ export default function Dashboard() {
   }
 
   useEffect(() => {
+    if (isLoaded && !userId) navigate('/login', { replace: true });
     if (isLoaded && userId) {
       handleFetchStats();
       handleFetchLinks(1);
     }
-  }, [isLoaded, userId]);
+  }, [isLoaded, userId, navigate]);
 
   if (!isLoaded || !userId) {
     return <div className="min-h-screen bg-background flex items-center justify-center">
@@ -340,28 +334,13 @@ export default function Dashboard() {
 
                         <TableCell className="text-center">
                           <div className="flex items-center justify-center gap-1">
-                            {link.password && (
-                              <div className="flex items-center gap-2">
-                                <Badge variant="secondary" className="text-xs">
-                                  <Lock className="h-3 w-3 mr-1" />
-                                  {visiblePasswords.has(link.shortCode) ? link.password : '••••••'}
-                                </Badge>
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  onClick={() => togglePasswordVisibility(link.shortCode)}
-                                  className="h-6 w-6 p-0"
-                                  title={visiblePasswords.has(link.shortCode) ? 'Ocultar senha' : 'Mostrar senha'}
-                                >
-                                  {visiblePasswords.has(link.shortCode) ? (
-                                    <EyeOff className="h-3 w-3" />
-                                  ) : (
-                                    <Eye className="h-3 w-3" />
-                                  )}
-                                </Button>
-                              </div>
+                            {link.hasPassword && (
+                              <Badge variant="secondary" className="text-xs" title="Protegido por senha">
+                                <Lock className="h-3 w-3 mr-1" />
+                                Senha
+                              </Badge>
                             )}
-                            {!link.password && (
+                            {!link.hasPassword && (
                               <span className="text-xs text-muted-foreground">-</span>
                             )}
                           </div>
