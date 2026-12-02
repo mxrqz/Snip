@@ -10,10 +10,13 @@ const snap: Snapshot = {
   links: [
     { userId: "user_a", code: "abc12", url: "https://x.com/?q='1", password: "s3cret", expiresAt: 1800000000, clicks: 2, createdAt: 1700000000, lastClickAt: 1700000100 },
     { userId: null, code: "pub01", url: "https://pub.com", password: null, expiresAt: null, clicks: 0, createdAt: 1700000200, lastClickAt: null },
+    { userId: "user_a", code: "pub01", url: "https://dup-of-public.com", password: null, expiresAt: null, clicks: 0, createdAt: 1, lastClickAt: null },
+    { userId: "user_b", code: "abc12", url: "https://dup-of-user.com", password: null, expiresAt: null, clicks: 0, createdAt: 1, lastClickAt: null },
     { userId: "user_gone", code: "orph1", url: "https://o.com", password: null, expiresAt: null, clicks: 0, createdAt: 1, lastClickAt: null },
   ],
   clicks: [
-    { code: "abc12", at: 1700000050, ip: "203.0.113.77", referer: "https://t.co", country: "BR", region: "SP", city: "Sampa", device: "mobile", browser: "Chrome", os: "Android", utmSource: "tw", utmMedium: null, utmCampaign: null },
+    { userId: "user_a", code: "abc12", at: 1700000050, ip: "203.0.113.77", referer: "https://t.co", country: "BR", region: "SP", city: "Sampa", device: "mobile", browser: "Chrome", os: "Android", utmSource: "tw", utmMedium: null, utmCampaign: null },
+    { userId: "user_b", code: "abc12", at: 1700000070, ip: "198.51.100.9", referer: null, country: null, region: null, city: null, device: null, browser: null, os: null, utmSource: null, utmMedium: null, utmCampaign: null },
   ],
   newsletter: [
     { email: "n@example.com", source: "landing-page", at: 1700000300 },
@@ -23,7 +26,7 @@ const snap: Snapshot = {
 
 test("buildSeedSql", async () => {
   const { sql, counts } = await buildSeedSql(snap, { ipSalt: "salt" });
-  expect(counts).toEqual({ user: 2, links: 2, clicks: 1, newsletter: 1, skippedLinks: 1 });
+  expect(counts).toEqual({ user: 2, links: 2, clicks: 1, newsletter: 1, skippedLinks: 1, duplicateCodes: 2 });
   expect(sql).toContain("'ana@example.com', 1");
   expect(sql).toContain("'Ana Souza'");
   expect(sql).toContain("'bob'"); // name fallback = email local-part
@@ -33,6 +36,8 @@ test("buildSeedSql", async () => {
   expect(sql).not.toContain("s3cret");
   expect(sql).toContain("1800000000");
   expect(sql).not.toContain("orph1");
+  expect(sql).not.toContain("dup-of"); // public wins over user, first user wins over later
+  expect(sql).not.toContain("198.51.100.9"); // click of skipped duplicate dropped
   // user_id mapping: abc12 -> a fresh id that exists in user insert; pub01 -> NULL
   const uid = sql.match(/INSERT INTO "user".*?VALUES \('([^']+)', 'Ana Souza'/)![1];
   expect(uid).not.toBe("user_a");

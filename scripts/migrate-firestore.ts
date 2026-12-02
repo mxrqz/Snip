@@ -26,7 +26,8 @@ const fetchSnapshot = async (): Promise<Snapshot> => {
     const page = (await res.json()) as any[];
     for (const u of page) {
       const email = u.email_addresses?.find((e: any) => e.id === u.primary_email_address_id)?.email_address;
-      if (email) snap.clerkUsers.push({ id: u.id, email, name: [u.first_name, u.last_name].filter(Boolean).join(" ") });
+      if (!email) console.warn(`clerk user ${u.id} has no primary email, dropped`);
+      else snap.clerkUsers.push({ id: u.id, email, name: [u.first_name, u.last_name].filter(Boolean).join(" ") });
     }
     if (page.length < 500) break;
   }
@@ -42,7 +43,7 @@ const fetchSnapshot = async (): Promise<Snapshot> => {
     for (const a of await u.collection("analytics").listDocuments()) {
       for (const d of (await a.collection("clicks").get()).docs) {
         const c = d.data();
-        snap.clicks.push({ code: str(c.shortCode) ?? a.id, at: secs(c.timestamp), ip: str(c.ip), referer: str(c.referer), country: str(c.country), region: str(c.region), city: str(c.city), device: str(c.device?.type), browser: str(c.browser?.name), os: str(c.os?.name), utmSource: str(c.utmSource), utmMedium: str(c.utmMedium), utmCampaign: str(c.utmCampaign) });
+        snap.clicks.push({ userId: u.id, code: str(c.shortCode) ?? a.id, at: secs(c.timestamp), ip: str(c.ip), referer: str(c.referer), country: str(c.country), region: str(c.region), city: str(c.city), device: str(c.device?.type), browser: str(c.browser?.name), os: str(c.os?.name), utmSource: str(c.utmSource), utmMedium: str(c.utmMedium), utmCampaign: str(c.utmCampaign) });
       }
     }
   }
